@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FPG Game Tracker — June 27, 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1A6B3A; --green-dark: #0f3f22; --green-mid: #145530;
+    --gold: #C9A84C; --white: #ffffff; --off-white: #f5f5f0;
+    --gray-light: #e8e8e0; --gray: #999; --text: #1a1a1a;
+    --blue: #1a4d6b; --red: #8a2c2c; --purple: #4a2c8a; --champ: #7b5e00;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--off-white); color: var(--text); font-size: 15px; padding-bottom: 48px; }
+
+  .hero { background: var(--green-dark); padding: 20px 16px 16px; text-align: center; }
+  .hero-eye { font-size: 10px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+  .hero h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(32px,9vw,52px); color: var(--white); letter-spacing: 2px; line-height: 1; }
+  .hero h1 span { color: var(--gold); }
+  .hero-sub { font-size: 12px; color: rgba(255,255,255,0.55); margin-top: 4px; }
+
+  .pot-bar { background: var(--green-mid); display: flex; justify-content: center; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,0.08); }
+  .pot-item { text-align: center; padding: 10px 14px; border-right: 1px solid rgba(255,255,255,0.08); }
+  .pot-item:last-child { border-right: none; }
+  .pot-label { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.45); }
+  .pot-value { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--gold); line-height: 1.1; }
+
+  /* EXPORT BAR */
+  .export-bar { max-width: 720px; margin: 16px auto 0; padding: 0 14px; display: flex; gap: 10px; justify-content: flex-end; }
+  .export-btn { background: var(--green-dark); color: var(--gold); border: none; border-radius: 8px; padding: 10px 20px; font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 1px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: background 0.15s; }
+  .export-btn:hover { background: var(--green); }
+
+  .main { max-width: 720px; margin: 0 auto; padding: 12px 14px 0; display: flex; flex-direction: column; gap: 16px; }
+
+  .panel { background: var(--white); border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+  .panel-header.quota { background: var(--green); }
+  .panel-header.champ { background: var(--champ); }
+  .panel-header.skins { background: var(--red); }
+  .panel-header.ctp   { background: var(--blue); }
+  .panel-header.blind { background: var(--purple); }
+  .panel-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1.5px; color: var(--white); }
+  .panel-meta { font-size: 12px; color: rgba(255,255,255,0.65); text-align: right; line-height: 1.4; }
+  .panel-meta strong { color: var(--gold); font-family: 'Bebas Neue', sans-serif; font-size: 18px; }
+  .panel-body { padding: 14px 16px; }
+
+  .panel-footer { padding: 10px 16px; border-top: 1px solid var(--gray-light); display: flex; justify-content: flex-end; }
+  .reset-btn { background: none; border: 1.5px solid var(--gray-light); border-radius: 6px; padding: 5px 14px; font-size: 12px; font-weight: 600; color: var(--gray); cursor: pointer; transition: all 0.15s; }
+  .reset-btn:hover { border-color: var(--red); color: var(--red); }
+
+  .section-sub { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray); margin-bottom: 10px; }
+
+  select {
+    width: 100%; padding: 8px 28px 8px 10px;
+    border: 1.5px solid var(--gray-light); border-radius: 6px;
+    font-family: 'Inter', sans-serif; font-size: 13px; color: var(--text);
+    background: var(--off-white);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23999' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+    appearance: none; cursor: pointer; transition: border-color 0.15s;
+  }
+  select:focus { outline: none; border-color: var(--green); }
+  select.selected { border-color: var(--green); background-color: #f0f7f3; font-weight: 600; }
+
+  /* QUOTA */
+  .place-row { display: grid; grid-template-columns: 100px 1fr 72px; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--gray-light); }
+  .place-row:last-of-type { border-bottom: none; }
+  .place-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--gray); }
+  .place-pct { font-family: 'Bebas Neue', sans-serif; font-size: 12px; color: var(--gray); }
+  .place-win { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--green); text-align: right; }
+
+  /* WINNER DISPLAY */
+  .winner-display { margin-top: 12px; background: var(--off-white); border-radius: 8px; padding: 12px 14px; border-left: 4px solid var(--gold); display: none; }
+  .winner-display.show { display: block; }
+  .winner-display h4 { font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 1px; color: var(--green); margin-bottom: 8px; }
+  .winner-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--gray-light); }
+  .winner-row:last-child { border-bottom: none; }
+  .winner-name { font-weight: 600; }
+  .winner-amount { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--green); }
+
+  /* SKINS */
+  .skins-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .skin-cell { background: var(--off-white); border-radius: 6px; padding: 8px; border: 1.5px solid var(--gray-light); }
+  .skin-hole { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--gray); margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .skin-val { font-family: 'Bebas Neue', sans-serif; font-size: 13px; color: var(--red); }
+  .skin-cell select { font-size: 11px; padding: 5px 22px 5px 7px; }
+  .skin-cell.won { border-color: var(--red); background: #fff5f5; }
+  .skin-cell.won .skin-hole { color: var(--red); }
+  .skin-cell.carry { border-color: #bbb; background: #f8f8f5; }
+  .skins-live { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .skins-stat { background: var(--off-white); border-radius: 6px; padding: 6px 12px; border: 1px solid var(--gray-light); text-align: center; flex: 1; min-width: 70px; }
+  .skins-stat-label { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray); }
+  .skins-stat-val { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--red); line-height: 1.1; }
+
+  /* CTP */
+  .ctp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ctp-cell { background: var(--off-white); border-radius: 6px; padding: 10px 12px; border: 1.5px solid var(--gray-light); }
+  .ctp-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--gray); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .ctp-val { font-family: 'Bebas Neue', sans-serif; font-size: 14px; color: var(--blue); }
+  .ctp-cell.won { border-color: var(--blue); background: #f0f6fa; }
+  .ctp-cell.won .ctp-label { color: var(--blue); }
+
+  /* BLIND DRAW */
+  .draw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .draw-cell { background: var(--off-white); border-radius: 6px; padding: 8px 10px; border: 1.5px solid var(--gray-light); }
+  .draw-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--gray); margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .draw-payout { color: var(--purple); font-family: 'Bebas Neue', sans-serif; font-size: 14px; }
+  .draw-cell.drawn { border-color: var(--purple); background: #f5f0ff; }
+  .draw-cell.drawn .draw-label { color: var(--purple); }
+
+  .footer { background: var(--green-dark); color: rgba(255,255,255,0.5); text-align: center; padding: 16px; font-size: 12px; margin-top: 24px; }
+  .footer strong { color: var(--gold); font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 1px; }
+
+  @media (max-width:400px) {
+    .skins-grid { grid-template-columns: repeat(2,1fr); }
+    .draw-grid { grid-template-columns: 1fr; }
+    .ctp-grid { grid-template-columns: 1fr; }
+    .place-row { grid-template-columns: 80px 1fr 60px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-eye">Florida Players Group · Coordinator View</div>
+  <h1>Game <span>Tracker</span></h1>
+  <div class="hero-sub">Heritage Isles Golf & Country Club · June 27, 2026</div>
+</div>
+
+<div class="pot-bar">
+  <div class="pot-item"><div class="pot-label">Quota</div><div class="pot-value">$65</div></div>
+  <div class="pot-item"><div class="pot-label">Champ</div><div class="pot-value">$85</div></div>
+  <div class="pot-item"><div class="pot-label">Skins</div><div class="pot-value">$170</div></div>
+  <div class="pot-item"><div class="pot-label">CTP</div><div class="pot-value">$90</div></div>
+  <div class="pot-item"><div class="pot-label">Blind Draw</div><div class="pot-value">$90</div></div>
+  <div class="pot-item"><div class="pot-label">Total</div><div class="pot-value">$500</div></div>
+</div>
+
+<div class="export-bar">
+  <button class="export-btn" onclick="exportPDF()">📄 Export Summary PDF</button>
+</div>
+
+<div class="main">
+
+  <!-- QUOTA -->
+  <div class="panel">
+    <div class="panel-header quota">
+      <div class="panel-title">📊 Quota / Stableford</div>
+      <div class="panel-meta">Highest above quota wins<br><strong>$65</strong> · 13 players</div>
+    </div>
+    <div class="panel-body">
+      <div class="section-sub">40 / 25 / 20 / 15% payout split</div>
+      <div id="quota-rows"></div>
+      <div id="quota-display" class="winner-display">
+        <h4>💰 Quota Payouts</h4>
+        <div id="quota-results"></div>
+      </div>
+    </div>
+    <div class="panel-footer"><button class="reset-btn" onclick="resetQuota()">↺ Reset Quota</button></div>
+  </div>
+
+  <!-- CHAMPION -->
+  <div class="panel">
+    <div class="panel-header champ">
+      <div class="panel-title">🏆 Champion of the Day</div>
+      <div class="panel-meta">Highest Stableford score<br><strong>$85</strong> · 17 players</div>
+    </div>
+    <div class="panel-body">
+      <div class="section-sub">Winner takes all</div>
+      <div class="place-row">
+        <div><div class="place-label">🏆 Champion</div></div>
+        <select id="champ-winner" onchange="champUpdate()"><option value="">— Select winner —</option></select>
+        <div class="place-win">$85</div>
+      </div>
+      <div id="champ-display" class="winner-display">
+        <h4>🏆 Champion</h4>
+        <div id="champ-result"></div>
+      </div>
+    </div>
+    <div class="panel-footer"><button class="reset-btn" onclick="resetChamp()">↺ Reset Champion</button></div>
+  </div>
+
+  <!-- SKINS -->
+  <div class="panel">
+    <div class="panel-header skins">
+      <div class="panel-title">💀 Skins</div>
+      <div class="panel-meta">$170 ÷ total skins won<br><strong id="skin-per-label">—</strong> per skin</div>
+    </div>
+    <div class="panel-body">
+      <div class="skins-live">
+        <div class="skins-stat"><div class="skins-stat-label">Skins Won</div><div class="skins-stat-val" id="skins-count">0</div></div>
+        <div class="skins-stat"><div class="skins-stat-label">Per Skin</div><div class="skins-stat-val" id="skins-per-val">—</div></div>
+        <div class="skins-stat"><div class="skins-stat-label">Paid Out</div><div class="skins-stat-val" id="skins-distributed">$0</div></div>
+        <div class="skins-stat"><div class="skins-stat-label">Remaining</div><div class="skins-stat-val" id="skins-remaining">$170</div></div>
+      </div>
+      <div class="section-sub">Select winner per hole — Carryover if hole is tied</div>
+      <div class="skins-grid" id="skins-grid"></div>
+      <div id="skins-summary" class="winner-display" style="margin-top:12px;">
+        <h4>💀 Skins Payouts</h4>
+        <div id="skins-results"></div>
+      </div>
+    </div>
+    <div class="panel-footer"><button class="reset-btn" onclick="resetSkins()">↺ Reset Skins</button></div>
+  </div>
+
+  <!-- CTP -->
+  <div class="panel">
+    <div class="panel-header ctp">
+      <div class="panel-title">📍 Closest to the Pin</div>
+      <div class="panel-meta">$90 split among winners<br><strong id="ctp-per-label">$22.50</strong> per hole won</div>
+    </div>
+    <div class="panel-body">
+      <div class="section-sub">Par 3s — Holes 5, 8, 13, 16 · 18 players</div>
+      <div class="ctp-grid" id="ctp-grid"></div>
+      <div id="ctp-display" class="winner-display" style="margin-top:12px;">
+        <h4>📍 CTP Payouts</h4>
+        <div id="ctp-results"></div>
+      </div>
+    </div>
+    <div class="panel-footer"><button class="reset-btn" onclick="resetCTP()">↺ Reset CTP</button></div>
+  </div>
+
+  <!-- BLIND DRAW -->
+  <div class="panel">
+    <div class="panel-header blind">
+      <div class="panel-title">🎱 Blind Draw</div>
+      <div class="panel-meta">9 draws · $10 per draw<br><strong>$90</strong> · 18 players</div>
+    </div>
+    <div class="panel-body">
+      <div class="section-sub">Select winner as each chip is pulled</div>
+      <div class="draw-grid" id="draw-grid"></div>
+    </div>
+    <div class="panel-footer"><button class="reset-btn" onclick="resetDraw()">↺ Reset Blind Draw</button></div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div><strong>Florida Players Group</strong> · Coordinator Use Only</div>
+  <div style="margin-top:4px;">Good Golf · Good Friends · Good Times ⛳🤙</div>
+</div>
+
+<script>
+  // ── PLAYER LISTS ─────────────────────────────────────
+  const quotaPlayers = [
+    "Stingray (Ray Elmore) · Q:31", "MGK (Kelleye Elmore) · Q:33",
+    "Chief (Ron Caldwell) · Q:30", "J Star (John Starling) · Q:31",
+    "Hot Rod (Rod Davis) · Q:31", "Tricky (Nick Campbell) · Q:21",
+    "Chris (Christopher Williams) · Q:29", "TT (Tim Graham) · Q:27",
+    "Randall (Randall Witty) · Q:25", "Bridgette (Bridgette Thomas) · Q:32",
+    "Suzy-Q (Susan Leitao) · Q:32", "Leo Scott · Q:23", "Cheryl Smith-Martinez · Q:16"
+  ];
+
+  // Champ & Skins: everyone except Dot, Larry, Eugene
+  const champSkinPlayers = [
+    "Stingray (Ray Elmore)", "MGK (Kelleye Elmore)", "Dave Davis", "Dana Davis",
+    "Chief (Ron Caldwell)", "J Star (John Starling)", "Hot Rod (Rod Davis)",
+    "Tricky (Nick Campbell)", "Chris (Christopher Williams)", "TT (Tim Graham)",
+    "Randall (Randall Witty)", "Bridgette (Bridgette Thomas)", "Mark G (Mark Garbutt)",
+    "Suzy-Q (Susan Leitao)", "David (Dave Sereke)", "Leo Scott", "Cheryl Smith-Martinez"
+  ];
+
+  // CTP & Blind Draw: everyone except Larry, Eugene
+  const ctpBlindPlayers = [
+    "Stingray (Ray Elmore)", "MGK (Kelleye Elmore)", "Dave Davis", "Dana Davis",
+    "Chief (Ron Caldwell)", "Dot (Dorothy McHenry)", "J Star (John Starling)",
+    "Hot Rod (Rod Davis)", "Tricky (Nick Campbell)", "Chris (Christopher Williams)",
+    "TT (Tim Graham)", "Randall (Randall Witty)", "Bridgette (Bridgette Thomas)",
+    "Mark G (Mark Garbutt)", "Suzy-Q (Susan Leitao)", "David (Dave Sereke)",
+    "Leo Scott", "Cheryl Smith-Martinez"
+  ];
+
+  function makeOptions(arr, extra) {
+    return `<option value="">— Select —</option>` +
+      arr.map(p => `<option>${p}</option>`).join('') +
+      (extra || '');
+  }
+
+  // ── QUOTA ─────────────────────────────────────────────
+  const quotaPcts = [0.40, 0.25, 0.20, 0.15];
+  const quotaLabels = ['🥇 1st Place', '🥈 2nd Place', '🥉 3rd Place', '4th Place'];
+  const quotaPot = 65;
+
+  function buildQuota() {
+    const c = document.getElementById('quota-rows');
+    c.innerHTML = '';
+    quotaPcts.forEach((pct, i) => {
+      const amt = Math.floor(quotaPot * pct);
+      const row = document.createElement('div');
+      row.className = 'place-row';
+      row.innerHTML = `
+        <div>
+          <div class="place-label">${quotaLabels[i]}</div>
+          <div class="place-pct">${(pct*100).toFixed(0)}% · $${amt}</div>
+        </div>
+        <select id="quota-${i+1}" onchange="updateQuota()">
+          ${makeOptions(quotaPlayers)}
+        </select>
+        <div class="place-win">$${amt}</div>`;
+      c.appendChild(row);
+    });
+  }
+
+  function updateQuota() {
+    const picks = quotaPcts.map((_, i) => document.getElementById(`quota-${i+1}`).value);
+    picks.forEach((p, i) => document.getElementById(`quota-${i+1}`).classList.toggle('selected', p !== ''));
+    const filled = picks.filter(p => p);
+    if (!filled.length) { document.getElementById('quota-display').classList.remove('show'); return; }
+    let html = '';
+    picks.forEach((p, i) => {
+      if (p) {
+        const name = p.split(' · ')[0];
+        const amt = Math.floor(quotaPot * quotaPcts[i]);
+        html += `<div class="winner-row"><span class="winner-name">${quotaLabels[i]} — ${name}</span><span class="winner-amount">$${amt}</span></div>`;
+      }
+    });
+    document.getElementById('quota-results').innerHTML = html;
+    document.getElementById('quota-display').classList.add('show');
+  }
+
+  function resetQuota() {
+    quotaPcts.forEach((_, i) => { const s = document.getElementById(`quota-${i+1}`); s.value = ''; s.classList.remove('selected'); });
+    document.getElementById('quota-display').classList.remove('show');
+  }
+
+  // ── CHAMPION ──────────────────────────────────────────
+  function buildChamp() {
+    document.getElementById('champ-winner').innerHTML = `<option value="">— Select winner —</option>` +
+      champSkinPlayers.map(p => `<option>${p}</option>`).join('');
+  }
+
+  function champUpdate() {
+    const sel = document.getElementById('champ-winner');
+    sel.classList.toggle('selected', sel.value !== '');
+    const disp = document.getElementById('champ-display');
+    if (!sel.value) { disp.classList.remove('show'); return; }
+    document.getElementById('champ-result').innerHTML =
+      `<div class="winner-row"><span class="winner-name">🏆 ${sel.value}</span><span class="winner-amount">$85</span></div>`;
+    disp.classList.add('show');
+  }
+
+  function resetChamp() {
+    const sel = document.getElementById('champ-winner');
+    sel.value = ''; sel.classList.remove('selected');
+    document.getElementById('champ-display').classList.remove('show');
+  }
+
+  // ── SKINS ─────────────────────────────────────────────
+  const skinsPot = 170;
+  const par3Holes = [5, 8, 13, 16];
+  let skinsData = {};
+
+  function buildSkins() {
+    const grid = document.getElementById('skins-grid');
+    grid.innerHTML = '';
+    skinsData = {};
+    for (let h = 1; h <= 18; h++) {
+      const isPar3 = par3Holes.includes(h);
+      const cell = document.createElement('div');
+      cell.className = 'skin-cell'; cell.id = `skin-cell-${h}`;
+      cell.innerHTML = `
+        <div class="skin-hole">Hole ${h}${isPar3?' ★':''}
+          <span class="skin-val" id="skin-val-${h}"></span>
+        </div>
+        <select id="skin-${h}" onchange="skinUpdate(${h})">
+          ${makeOptions(champSkinPlayers, '<option value="CARRY">↩ Carryover</option>')}
+        </select>`;
+      grid.appendChild(cell);
+    }
+    updateSkins();
+  }
+
+  function skinUpdate(hole) {
+    const val = document.getElementById(`skin-${hole}`).value;
+    const cell = document.getElementById(`skin-cell-${hole}`);
+    if (val === 'CARRY') { skinsData[hole] = 'CARRY'; cell.classList.remove('won'); cell.classList.add('carry'); }
+    else if (val) { skinsData[hole] = val; cell.classList.add('won'); cell.classList.remove('carry'); }
+    else { delete skinsData[hole]; cell.classList.remove('won','carry'); }
+    document.getElementById(`skin-${hole}`).classList.toggle('selected', val !== '' && val !== 'CARRY');
+    updateSkins();
+  }
+
+  function updateSkins() {
+    const winners = Object.entries(skinsData).filter(([,v]) => v !== 'CARRY').map(([,v]) => v);
+    const count = winners.length;
+    const perSkin = count > 0 ? skinsPot / count : 0;
+    document.getElementById('skins-count').textContent = count;
+    document.getElementById('skins-per-val').textContent = count > 0 ? `$${perSkin.toFixed(2)}` : '—';
+    document.getElementById('skin-per-label').textContent = count > 0 ? `$${perSkin.toFixed(2)}` : '—';
+    document.getElementById('skins-distributed').textContent = `$${(count * perSkin).toFixed(2)}`;
+    document.getElementById('skins-remaining').textContent = `$${(skinsPot - count * perSkin).toFixed(2)}`;
+    for (let h = 1; h <= 18; h++) {
+      const lbl = document.getElementById(`skin-val-${h}`);
+      lbl.textContent = (skinsData[h] && skinsData[h] !== 'CARRY' && count > 0) ? `$${perSkin.toFixed(2)}` : '';
+    }
+    const summary = document.getElementById('skins-summary');
+    if (!count) { summary.classList.remove('show'); return; }
+    const tally = {};
+    winners.forEach(p => tally[p] = (tally[p] || 0) + 1);
+    document.getElementById('skins-results').innerHTML = Object.entries(tally)
+      .sort((a,b) => b[1]-a[1])
+      .map(([p, c]) => `<div class="winner-row"><span class="winner-name">${p}</span><span class="winner-amount">$${(c*perSkin).toFixed(2)} · ${c} skin${c>1?'s':''}</span></div>`)
+      .join('');
+    summary.classList.add('show');
+  }
+
+  function resetSkins() { buildSkins(); updateSkins(); }
+
+  // ── CTP ───────────────────────────────────────────────
+  const ctpPot = 90;
+  const ctpHoles = [5, 8, 13, 16];
+  let ctpData = {};
+
+  function buildCTP() {
+    const grid = document.getElementById('ctp-grid');
+    grid.innerHTML = ''; ctpData = {};
+    ctpHoles.forEach(h => {
+      const cell = document.createElement('div');
+      cell.className = 'ctp-cell'; cell.id = `ctp-cell-${h}`;
+      cell.innerHTML = `
+        <div class="ctp-label">Hole ${h} · Par 3 <span class="ctp-val" id="ctp-val-${h}">$22.50</span></div>
+        <select id="ctp-${h}" onchange="ctpUpdate(${h})">
+          ${makeOptions(ctpBlindPlayers)}
+        </select>`;
+      grid.appendChild(cell);
+    });
+  }
+
+  function ctpUpdate(hole) {
+    const val = document.getElementById(`ctp-${hole}`).value;
+    const cell = document.getElementById(`ctp-cell-${hole}`);
+    if (val) { ctpData[hole] = val; cell.classList.add('won'); }
+    else { delete ctpData[hole]; cell.classList.remove('won'); }
+    document.getElementById(`ctp-${hole}`).classList.toggle('selected', val !== '');
+    updateCTP();
+  }
+
+  function updateCTP() {
+    const won = Object.entries(ctpData);
+    const count = won.length;
+    const perHole = count > 0 ? ctpPot / count : ctpPot / 4;
+    document.getElementById('ctp-per-label').textContent = count > 0 ? `$${perHole.toFixed(2)}` : '$22.50';
+    ctpHoles.forEach(h => {
+      document.getElementById(`ctp-val-${h}`).textContent = count > 0 ? `$${perHole.toFixed(2)}` : '$22.50';
+    });
+    const disp = document.getElementById('ctp-display');
+    if (!count) { disp.classList.remove('show'); return; }
+    const tally = {};
+    won.forEach(([h, p]) => { tally[p] = (tally[p] || []).concat(Number(h)); });
+    document.getElementById('ctp-results').innerHTML = Object.entries(tally)
+      .map(([p, holes]) => `<div class="winner-row"><span class="winner-name">${p} · Hole${holes.length>1?'s':''} ${holes.join(', ')}</span><span class="winner-amount">$${(holes.length * perHole).toFixed(2)}</span></div>`)
+      .join('');
+    disp.classList.add('show');
+  }
+
+  function resetCTP() { buildCTP(); updateCTP(); }
+
+  // ── BLIND DRAW ────────────────────────────────────────
+  function buildDraw() {
+    const grid = document.getElementById('draw-grid');
+    grid.innerHTML = '';
+    for (let d = 1; d <= 9; d++) {
+      const cell = document.createElement('div');
+      cell.className = 'draw-cell'; cell.id = `draw-cell-${d}`;
+      cell.innerHTML = `
+        <div class="draw-label">Draw ${d} <span class="draw-payout">$10</span></div>
+        <select id="draw-${d}" onchange="drawUpdate(${d})">
+          ${makeOptions(ctpBlindPlayers)}
+        </select>`;
+      grid.appendChild(cell);
+    }
+  }
+
+  function drawUpdate(d) {
+    const sel = document.getElementById(`draw-${d}`);
+    const has = sel.value !== '';
+    document.getElementById(`draw-cell-${d}`).classList.toggle('drawn', has);
+    sel.classList.toggle('selected', has);
+  }
+
+  function resetDraw() { buildDraw(); }
+
+  // ── PDF EXPORT ────────────────────────────────────────
+  function exportPDF() {
+    const date = 'June 27, 2026';
+    const quotaPicks = quotaPcts.map((pct, i) => {
+      const val = document.getElementById(`quota-${i+1}`).value;
+      return { place: quotaLabels[i], name: val ? val.split(' · ')[0] : '—', amt: val ? `$${Math.floor(quotaPot * pct)}` : '—' };
+    });
+    const champ = document.getElementById('champ-winner').value || '—';
+
+    // Skins
+    const skinsWinners = Object.entries(skinsData).filter(([,v]) => v !== 'CARRY');
+    const skinCount = skinsWinners.length;
+    const perSkin = skinCount > 0 ? (skinsPot / skinCount) : 0;
+    const skinsTally = {};
+    skinsWinners.forEach(([h, p]) => { skinsTally[p] = (skinsTally[p] || []).concat(h); });
+
+    // CTP
+    const ctpWon = Object.entries(ctpData);
+    const ctpCount = ctpWon.length;
+    const perCtp = ctpCount > 0 ? ctpPot / ctpCount : 0;
+    const ctpTally = {};
+    ctpWon.forEach(([h, p]) => { ctpTally[p] = (ctpTally[p] || []).concat(h); });
+
+    // Blind Draw
+    const draws = [];
+    for (let d = 1; d <= 9; d++) {
+      const val = document.getElementById(`draw-${d}`).value;
+      draws.push({ draw: d, name: val || '—' });
+    }
+
+    const w = window.open('', '_blank');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>FPG Results — ${date}</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700&display=swap');
+      * { box-sizing:border-box; margin:0; padding:0; }
+      body { font-family:'Inter',sans-serif; color:#1a1a1a; padding:32px; font-size:13px; }
+      h1 { font-family:'Bebas Neue',sans-serif; font-size:36px; color:#1A6B3A; letter-spacing:2px; margin-bottom:4px; }
+      .sub { color:#999; font-size:12px; margin-bottom:24px; }
+      .game-block { margin-bottom:24px; border-radius:8px; overflow:hidden; border:1px solid #e8e8e0; }
+      .game-hdr { padding:10px 16px; font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1px; color:#fff; display:flex; justify-content:space-between; align-items:center; }
+      .game-hdr.quota { background:#1A6B3A; }
+      .game-hdr.champ { background:#7b5e00; }
+      .game-hdr.skins { background:#8a2c2c; }
+      .game-hdr.ctp   { background:#1a4d6b; }
+      .game-hdr.blind { background:#4a2c8a; }
+      .game-hdr span  { font-size:14px; color:rgba(255,255,255,0.7); }
+      table { width:100%; border-collapse:collapse; }
+      td,th { padding:8px 16px; border-bottom:1px solid #e8e8e0; font-size:13px; text-align:left; }
+      th { font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#999; background:#f5f5f0; }
+      td:last-child { font-family:'Bebas Neue',sans-serif; font-size:18px; color:#1A6B3A; text-align:right; }
+      tr:last-child td { border-bottom:none; }
+      .no-data { padding:12px 16px; color:#999; font-style:italic; font-size:12px; }
+      .total-row { background:#f5f5f0; font-weight:700; }
+      .total-row td:last-child { color:#C9A84C; }
+      @media print { body { padding:16px; } button { display:none; } }
+    </style></head><body>
+    <h1>FPG Game Results</h1>
+    <div class="sub">Heritage Isles Golf & Country Club · ${date} · Coordinator Summary</div>
+
+    <div class="game-block">
+      <div class="game-hdr quota">📊 Quota / Stableford <span>$65 pot</span></div>
+      <table><thead><tr><th>Place</th><th>Player</th><th>Payout</th></tr></thead><tbody>
+        ${quotaPicks.map(r => `<tr><td>${r.place}</td><td>${r.name}</td><td>${r.amt}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+
+    <div class="game-block">
+      <div class="game-hdr champ">🏆 Champion of the Day <span>$85 pot</span></div>
+      <table><thead><tr><th>Winner</th><th>Payout</th></tr></thead><tbody>
+        <tr><td>${champ}</td><td>$85</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="game-block">
+      <div class="game-hdr skins">💀 Skins <span>$170 pot · ${skinCount} skin${skinCount!==1?'s':''} · ${skinCount>0?'$'+perSkin.toFixed(2):'-'} each</span></div>
+      ${Object.keys(skinsTally).length > 0 ? `
+      <table><thead><tr><th>Player</th><th>Holes Won</th><th>Payout</th></tr></thead><tbody>
+        ${Object.entries(skinsTally).sort((a,b)=>b[1].length-a[1].length).map(([p,holes]) =>
+          `<tr><td>${p}</td><td>Hole${holes.length>1?'s':''} ${holes.join(', ')}</td><td>$${(holes.length*perSkin).toFixed(2)}</td></tr>`).join('')}
+        <tr class="total-row"><td colspan="2">Total Distributed</td><td>$${(skinCount*perSkin).toFixed(2)}</td></tr>
+      </tbody></table>` : `<div class="no-data">No skins recorded yet.</div>`}
+    </div>
+
+    <div class="game-block">
+      <div class="game-hdr ctp">📍 Closest to the Pin <span>$90 pot · ${ctpCount>0?'$'+perCtp.toFixed(2)+' per hole':'-'}</span></div>
+      ${Object.keys(ctpTally).length > 0 ? `
+      <table><thead><tr><th>Player</th><th>Hole(s)</th><th>Payout</th></tr></thead><tbody>
+        ${Object.entries(ctpTally).map(([p,holes]) =>
+          `<tr><td>${p}</td><td>Hole${holes.length>1?'s':''} ${holes.join(', ')}</td><td>$${(holes.length*perCtp).toFixed(2)}</td></tr>`).join('')}
+      </tbody></table>` : `<div class="no-data">No CTP winners recorded yet.</div>`}
+    </div>
+
+    <div class="game-block">
+      <div class="game-hdr blind">🎱 Blind Draw <span>$90 pot · $10 per draw</span></div>
+      <table><thead><tr><th>Draw</th><th>Winner</th><th>Payout</th></tr></thead><tbody>
+        ${draws.map(d => `<tr><td>Draw ${d.draw}</td><td>${d.name}</td><td>${d.name !== '—' ? '$10' : '—'}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+
+    <div style="margin-top:24px;text-align:center;color:#999;font-size:11px;">
+      Florida Players Group · Good Golf · Good Friends · Good Times ⛳
+    </div>
+    <script>window.print();<\/script>
+    </body></html>`);
+    w.document.close();
+  }
+
+  // ── INIT ──────────────────────────────────────────────
+  buildQuota();
+  buildChamp();
+  buildSkins();
+  buildCTP();
+  buildDraw();
+</script>
+</body>
+</html>
